@@ -30,7 +30,10 @@ for pkg in plasma-session-x11 \
 done
 
 sed -i 's/^# *\(vi_VN.UTF-8 UTF-8\)/\1/; s/^# *\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen
-locale-gen
+# Debian image có thể không khai báo sẵn vi_VN; thêm rõ ràng trước khi locale-gen.
+grep -qxF 'vi_VN.UTF-8 UTF-8' /etc/locale.gen || echo 'vi_VN.UTF-8 UTF-8' >> /etc/locale.gen
+grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen
+locale-gen vi_VN.UTF-8 en_US.UTF-8
 update-locale LANG=vi_VN.UTF-8
 
 # Driver Adreno (OpenGL KGSL + Turnip Vulkan) bản dựng cho container trên Android
