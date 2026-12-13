@@ -36,6 +36,8 @@ android {
 
 dependencies {
     implementation project(':lorie')
+    // MainActivity của Termux:X11 kế thừa AppCompatActivity; cần trên compile classpath.
+    implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'org.apache.commons:commons-compress:1.27.1'
     implementation 'org.tukaani:xz:1.10'
 }
