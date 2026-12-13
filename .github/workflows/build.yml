@@ -1,0 +1,82 @@
+name: Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      rebuild_rootfs:
+        description: "Build lại Linux (rootfs) dù không có thay đổi"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  rootfs:
+    name: Linux (Debian + KDE Plasma)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Kiểm tra đã có bản dựng chưa
+        id: check
+        run: |
+          version=$(cat rootfs/*.sh | sha256sum | cut -c1-16)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "${{ inputs.rebuild_rootfs }}" != "true" ] &&
+             gh release view rootfs --json body -q .body 2>/dev/null | grep -q "version:$version"; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Tạo rootfs
+        if: steps.check.outputs.build == 'true'
+        run: sudo ./rootfs/build.sh "$PWD/work"
+
+      - name: Đăng lên Releases
+        if: steps.check.outputs.build == 'true'
+        run: |
+          gh release view rootfs >/dev/null 2>&1 ||
+            gh release create rootfs --title "Linux rootfs" --latest=false --notes "đang tải lên"
+          gh release upload rootfs work/rootfs.tar.xz work/rootfs.tar.xz.sha256 --clobber
+          gh release edit rootfs --notes "Debian trixie + KDE Plasma cho DroidPlasma. version:${{ steps.check.outputs.version }}"
+
+  apk:
+    name: APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Ghép mã nguồn
+        run: ./tools/prepare-android.sh
+      - name: Build APK
+        working-directory: work/termux-x11
+        run: ./gradlew :lorie-app:assembleDebug --no-daemon
+      - name: Đổi tên APK
+        run: cp work/termux-x11/lorie-app/build/outputs/apk/debug/*.apk work/DroidPlasma.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DroidPlasma-apk
+          path: work/DroidPlasma.apk
+      - name: Đăng lên Releases
+        run: |
+          gh release view app >/dev/null 2>&1 ||
+            gh release create app --title "DroidPlasma APK" --notes "Tải DroidPlasma.apk về điện thoại rồi cài."
+          gh release upload app work/DroidPlasma.apk --clobber

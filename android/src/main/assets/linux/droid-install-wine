@@ -1,0 +1,34 @@
+#!/bin/bash
+# THỬ NGHIỆM: cài box64 + Wine để chạy một số game/phần mềm Windows. Chạy trong Konsole: droid-install-wine
+# Không phải game nào cũng chạy; game có anti-cheat thì gần như chắc chắn không.
+set -euo pipefail
+
+echo "[1/3] Cài box64..."
+apt-get update
+if ! apt-get install -y box64; then
+    echo "Kho Debian không có box64 cho bản này." >&2
+    echo "Xem hướng dẫn cài tại https://github.com/ptitSeb/box64 rồi chạy lại." >&2
+    exit 1
+fi
+apt-get install -y curl xz-utils jq
+
+echo "[2/3] Tải Wine (bản WoW64 của Kron4ek)..."
+url=$(curl -fsSL https://api.github.com/repos/Kron4ek/Wine-Builds/releases/latest \
+    | jq -r '[.assets[].browser_download_url | select(test("/wine-[0-9.]+-amd64-wow64\\.tar\\.xz$"))][0]')
+[ -n "$url" ] && [ "$url" != null ] || { echo "Không tìm thấy bản Wine phù hợp" >&2; exit 1; }
+rm -rf /opt/wine && mkdir -p /opt/wine
+curl -fL "$url" | tar -xJ -C /opt/wine --strip-components=1
+
+echo "[3/3] Tạo lệnh và lối tắt..."
+printf '#!/bin/sh\nexec box64 /opt/wine/bin/wine "$@"\n' > /usr/local/bin/wine
+chmod +x /usr/local/bin/wine
+cat > /usr/share/applications/droid-wine.desktop <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Chạy file Windows (Wine)
+Exec=/usr/local/bin/wine %f
+MimeType=application/x-ms-dos-executable;application/x-msdownload;
+Icon=application-x-ms-dos-executable
+Categories=Game;
+DESKTOP
+echo "Xong. Chạy thử: wine winecfg"

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <application
+        android:name=".DeskApp"
+        android:label="@string/lorie_app_name"
+        android:icon="@drawable/ic_droidplasma"
+        android:roundIcon="@drawable/ic_droidplasma"
+        android:appCategory="game"
+        android:theme="@style/LorieAppTheme"
+        tools:replace="android:name">
+
+        <activity
+            android:name=".LauncherActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Màn hình desktop lấy từ Termux:X11: bỏ icon launcher riêng của nó -->
+        <activity android:name="com.termux.x11.MainActivity">
+            <intent-filter tools:node="removeAll" />
+        </activity>
+
+        <!-- Chỉ tiến trình cùng app được gửi lệnh tới X server -->
+        <receiver android:name="com.termux.x11.LorieApp$Receiver"
+            android:exported="false" tools:replace="android:exported" />
+        <receiver android:name="com.termux.x11.LoriePreferences$Receiver"
+            android:exported="false" tools:replace="android:exported" />
+
+        <service android:name=".LinuxService" android:exported="false" />
+    </application>
+</manifest>
